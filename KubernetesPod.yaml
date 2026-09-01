@@ -46,6 +46,15 @@ spec:
     - mountPath: /home/gradle
       name: gradle-data
 
+  - name: node
+    image: node:20-bookworm-slim
+    command:
+      - cat
+    tty: true
+    volumeMounts:
+      - mountPath: /home/jenkins/.npm
+        name: npm-cache
+
   - name: buildkitd
     image: moby/buildkit:master-rootless
     args:
