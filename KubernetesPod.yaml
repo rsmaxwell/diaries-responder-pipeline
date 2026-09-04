@@ -106,3 +106,5 @@ spec:
       claimName: gradle-pvc
   - name: buildkitd
     emptyDir: {}
+  - name: npm-cache
+    emptyDir: {}
