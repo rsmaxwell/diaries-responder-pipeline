@@ -5,6 +5,11 @@ pipeline {
     }
   }
 
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+  }
+
   environment {
     FAMILY = 'linux'
     ARCHITECTURE = 'amd64'
@@ -40,13 +45,26 @@ pipeline {
 
     stage('deploy') {
       environment {
-        GRADLE_USER_HOME = '/home/gradle/.gradle'
+        GRADLE_USER_HOME = '/home/gradle/.gradle-responder'
       }
       steps {
         container('gradle') {
           dir('project/diaries-responder') {
             echo 'build JAR and deploy to Archiva'
-            sh('./scripts/deploy.sh')
+            sh('''#!/bin/sh
+              set -eu
+              # Give every multibranch job its own persistent home. Builds of
+              # the same branch are serialised by disableConcurrentBuilds().
+              if [ "${BRANCH_NAME:-main}" != main ]; then
+                branch_key=$(printf '%s' "$BRANCH_NAME" | sha256sum | cut -d ' ' -f 1)
+                branch_home="${GRADLE_USER_HOME}/branches/${branch_key}"
+                install -d -m 0700 "${GRADLE_USER_HOME}/branches" "$branch_home"
+                install -m 0600 "${GRADLE_USER_HOME}/gradle.properties" "$branch_home/gradle.properties"
+                export GRADLE_USER_HOME="$branch_home"
+              fi
+              printf 'Effective GRADLE_USER_HOME=%s\n' "$GRADLE_USER_HOME"
+              ./scripts/deploy.sh
+            ''')
           }
         }
       }
