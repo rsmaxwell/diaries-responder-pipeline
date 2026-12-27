@@ -61,8 +61,15 @@ pipeline {
     stage('test') {
       environment {
         GRADLE_USER_HOME = '/home/gradle/.gradle-responder'
+        // 0108-CHG: Testcontainers uses the pod's private Docker-in-Docker daemon.
+        DOCKER_HOST = 'tcp://127.0.0.1:2375'
+        TESTCONTAINERS_HOST_OVERRIDE = '127.0.0.1'
       }
       steps {
+        container('docker') {
+          echo 'verify the disposable Docker service used by Testcontainers'
+          sh('docker info')
+        }
         container('gradle') {
           dir('project') {
             echo 'run the Responder tests'
